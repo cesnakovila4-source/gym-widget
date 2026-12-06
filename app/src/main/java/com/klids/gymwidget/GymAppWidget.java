@@ -159,7 +159,7 @@ public class GymAppWidget extends AppWidgetProvider {
     }
 
     private static String getNextMealText(Calendar now, boolean isTrainDay, int startMin, int durationMin) {
-        int nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.getMinutes();
+        int nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
         int[] times;
         String[] names;
 

@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Gym Widget Ivory</title>
+<style>
+  :root {
+    --bg-1: #FCF9F2;
+    --bg-2: #F0E6D6;
+    --card-bg: rgba(255, 253, 248, 0.88);
+    --card-border: rgba(208, 191, 168, 0.85);
+    --pill-bg: rgba(235, 223, 204, 0.88);
+    --text-main: #1F1A15;
+    --text-sub: #695D50;
+    --accent: #B07B46;
+    --active: #4D8252;
+    --ring-track: rgba(176, 152, 122, 0.28);
+    --radius: 22px;
+    --glow-opacity: 0.35;
+    --light-brightness: 1;
+    --widget-opacity: 0.99;
+    --photo-veil: 0.45;
+    --photo-blur: 0px;
+    --photo-pos: center center;
+    --text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    font-family: "SF Pro Display", "Montserrat", "Inter", "Roboto", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .widget-shell {
+    position: relative;
+    width: 100%;
+    max-width: 450px;
+    min-height: 240px;
+    padding: 14px;
+    border-radius: var(--radius);
+    background: linear-gradient(145deg, var(--bg-1), var(--bg-2));
+    border: 1.5px solid var(--card-border);
+    color: var(--text-main);
+    overflow: hidden;
+    opacity: var(--widget-opacity);
+    filter: brightness(var(--light-brightness));
+    box-shadow:
+      0 14px 34px rgba(31, 26, 21, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    transition: border-radius 0.2s ease, filter 0.2s ease;
+  }
+
+  .photo-layer {
+    position: absolute;
+    inset: -12px;
+    background-size: cover;
+    background-position: var(--photo-pos);
+    background-repeat: no-repeat;
+    filter: blur(var(--photo-blur));
+    z-index: 0;
+    display: none;
+  }
+
+  .widget-shell.has-photo .photo-layer { display: block; }
+
+  .photo-veil {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(145deg, var(--bg-1), var(--bg-2));
+    opacity: var(--photo-veil);
+    z-index: 0;
+    display: none;
+    pointer-events: none;
+  }
+
+  .widget-shell.has-photo .photo-veil { display: block; }
+
+  .ambient-light {
+    position: absolute;
+    inset: -35%;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 16% 14%, var(--accent), transparent 52%),
+      radial-gradient(circle at 88% 86%, #FFF9EE, transparent 56%);
+    opacity: var(--glow-opacity);
+    filter: blur(26px);
+    z-index: 1;
+  }
+
+  .content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .status-dot {
+    width: 7.5px;
+    height: 7.5px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    flex-shrink: 0;
+  }
+
+  .is-active .status-pill { color: var(--active); }
+  .is-active .status-dot {
+    background: var(--active);
+    box-shadow: 0 0 10px var(--active);
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.38); opacity: 0.6; }
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .date-badge {
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .icon-btn {
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    color: var(--text-main);
+    border-radius: 999px;
+    height: 27px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .icon-btn:active { transform: scale(0.93); }
+
+  .main-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .top-cards {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 8px;
+  }
+
+  .timer-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: calc(var(--radius) * 0.68);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+  }
+
+  .ring-wrap {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+  }
+
+  .ring-wrap svg {
+    width: 52px;
+    height: 52px;
+    transform: rotate(-90deg);
+  }
+
+  .ring-bg {
+    fill: none;
+    stroke: var(--ring-track);
+    stroke-width: 6;
+  }
+
+  .ring-fg {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 6;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s ease, stroke 0.25s ease;
+    filter: drop-shadow(0 0 4px var(--accent));
+  }
+
+  .is-active .ring-fg {
+    stroke: var(--active);
+    filter: drop-shadow(0 0 4px var(--active));
+  }
+
+  .ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.02;
+  }
+
+  .ring-val {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: var(--text-main);
+    text-shadow: var(--text-shadow);
+  }
+
+  .ring-sub {
+    font-size: 8.5px;
+    font-weight: 800;
+    color: var(--text-sub);
+  }
+
+  .timer-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .timer-caption {
+    font-size: 9.5px;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+
+  .is-active .timer-caption { color: var(--active); }
+
+  .countdown-text {
+    font-size: 20px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-main);
+    letter-spacing: -0.6px;
+    line-height: 1.1;
+    white-space: nowrap;
+    text-shadow: var(--text-shadow);
+  }
+
+  .window-sub {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+
+  .routine-pill {
+    padding: 10px;
+    border-radius: calc(var(--radius) * 0.68);
+    background: var(--pill-bg);
+    border: 1px solid var(--card-border);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .sleep-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text-main);
+    text-shadow: var(--text-shadow);
+  }
+
+  .meal-next {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--accent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .right-card {
+    padding: 10px 11px;
+    border-radius: calc(var(--radius) * 0.68);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--card-border);
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  .is-active .card-title { color: var(--active); }
+
+  .head-btns {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .tab-toggle {
+    border: 1px solid var(--card-border);
+    background: var(--pill-bg);
+    color: var(--text-main);
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .tab-toggle.accent-pill {
+    background: var(--accent);
+    color: #FFFDF9;
+    border-color: var(--accent);
+  }
+
+  .list-items {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ex-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-main);
+    text-shadow: var(--text-shadow);
+    cursor: pointer;
+    padding: 2px 0;
+  }
+
+  .ex-row.is-done .ex-name {
+    text-decoration: line-through;
+    opacity: 0.55;
+  }
+
+  .ex-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .item-dot {
+    color: var(--accent);
+    font-weight: 900;
+    flex-shrink: 0;
+  }
+
+  .ex-sets {
+    font-size: 10px;
+    font-weight: 900;
+    color: var(--accent);
+    background: var(--pill-bg);
+    border: 1px solid var(--card-border);
+    padding: 2px 7px;
+    border-radius: 7px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .ex-row.is-done .ex-sets {
+    background: var(--active);
+    color: #FFFDF9;
+    border-color: var(--active);
+  }
+
+  .meal-block {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-bottom: 3px;
+  }
+
+  .meal-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .meal-time {
+    font-variant-numeric: tabular-nums;
+    font-weight: 900;
+    font-size: 10.5px;
+    color: var(--text-sub);
+    width: 38px;
+    flex-shrink: 0;
+  }
+
+  .meal-block.is-next .meal-time,
+  .meal-block.is-next .meal-desc {
+    color: var(--accent);
+    font-weight: 900;
+  }
+
+  .meal-block.is-past { opacity: 0.5; }
+
+  .pill-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-left: 44px;
+  }
+
+  .pill-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    border: 1px solid var(--card-border);
+    color: var(--text-main);
+    cursor: pointer;
+  }
+
+  .pill-tag.taken {
+    background: var(--active);
+    color: #FFFDF9;
+    border-color: var(--active);
+    text-decoration: line-through;
+  }
+
+  .settings-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: var(--bg-1);
+    padding: 14px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+
+  .settings-overlay.open { display: flex; }
+
+  .set-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg-1);
+    padding-bottom: 6px;
+    z-index: 2;
+  }
+
+  .set-title {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: var(--text-main);
+  }
+
+  .set-section {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 10px;
+    border-radius: 14px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+  }
+
+  .set-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-sub);
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .chip {
+    border: 1px solid var(--card-border);
+    background: var(--pill-bg);
+    color: var(--text-main);
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 5px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .chip.active {
+    background: var(--accent);
+    color: #FFFDF9;
+    border-color: var(--accent);
+  }
+
+  .chip-del {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.16);
+    font-size: 9px;
+  }
+
+  .add-pill-form {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .text-input, .slot-select {
+    border: 1px solid var(--card-border);
+    background: var(--bg-1);
+    color: var(--text-main);
+    border-radius: 9px;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  .text-input { flex: 1; min-width: 110px; }
+
+  .photo-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .file-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--accent);
+    color: #FFFDF9;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .swatch-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    cursor: pointer;
+  }
+
+  .swatch.active {
+    border-color: var(--text-main);
+    transform: scale(1.12);
+  }
+
+  .color-input {
+    width: 28px;
+    height: 24px;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    background: transparent;
+    padding: 0;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 5px;
+  }
+</style>
+</head>
+<body>
+
+<div class="widget-shell" id="widgetShell">
+  <div class="photo-layer" id="photoLayer"></div>
+  <div class="photo-veil"></div>
+  <div class="ambient-light"></div>
+
+  <div class="content">
+    <div class="top-bar">
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span id="statusText">ЗАГРУЗКА...</span>
+      </div>
+      <div class="top-actions">
+        <span class="date-badge" id="dateText"></span>
+        <button class="icon-btn" id="openSettings">⚙</button>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="top-cards">
+        <div class="timer-card">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 54 54">
+              <circle class="ring-bg" cx="27" cy="27" r="22.5"></circle>
+              <circle class="ring-fg" id="ringArc" cx="27" cy="27" r="22.5"
+                      stroke-dasharray="141.37" stroke-dashoffset="141.37"></circle>
+            </svg>
+            <div class="ring-center">
+              <span class="ring-val" id="ringVal">--</span>
+              <span class="ring-sub" id="ringSub">0%</span>
+            </div>
+          </div>
+
+          <div class="timer-meta">
+            <span class="timer-caption" id="timerCaption">ДО ЗАЛА</span>
+            <span class="countdown-text" id="countdownText">--:--:--</span>
+            <span class="window-sub" id="windowSub">16:30–19:00</span>
+          </div>
+        </div>
+
+        <div class="routine-pill">
+          <div class="sleep-row">
+            <span id="wakeText">☀️ 07:00</span>
+            <span id="sleepText">🌙 22:30</span>
+          </div>
+          <div class="meal-next" id="nextMealText">🍽 --:--</div>
+        </div>
+      </div>
+
+      <div class="right-card">
+        <div class="card-head">
+          <span class="card-title" id="planTitle">ПЛАН ТРЕНИРОВКИ</span>
+          <div class="head-btns">
+            <button class="tab-toggle accent-pill" id="quickAddPillBtn" style="display:none;">+ 💊</button>
+            <button class="tab-toggle" id="tabToggle">Еда ▸</button>
+          </div>
+        </div>
+        <ul class="list-items" id="planList"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="settings-overlay" id="settingsPanel">
+  <div class="set-head">
+    <span class="set-title">Настройка таблеток, фото и света</span>
+    <button class="icon-btn" id="closeSettings">Готово ✓</button>
+  </div>
+
+  <div class="set-section">
+    <div class="set-label">
+      <span>Таблетки и добавки (нажми чтобы вкл/выкл)</span>
+      <button class="chip" id="resetPillsBtn" style="padding:2px 8px;">Сброс</button>
+    </div>
+    <div class="chip-row" id="pillChipsList"></div>
+    <div class="add-pill-form">
+      <input type="text" class="text-input" id="newPillName" placeholder="Название (напр. Цинк 25 мг)" />
+      <select class="slot-select" id="newPillSlot">
+        <option value="breakfast">Завтрак</option>
+        <option value="lunch">Обед</option>
+        <option value="pre">До зала</option>
+        <option value="post">После зала</option>
+        <option value="dinner">Ужин</option>
+        <option value="bed">Перед сном</option>
+      </select>
+      <button class="chip active" id="addPillBtn">+ Добавить</button>
+    </div>
+  </div>
+
+  <div class="set-section">
+    <div class="set-label"><span>Фоновое фото виджета</span><span id="photoStatus">Нет фото</span></div>
+    <div class="photo-actions">
+      <label class="file-label">
+        🖼 Выбрать из галереи
+        <input type="file" id="photoInput" accept="image/*" hidden />
+      </label>
+      <button class="chip" id="clearPhotoBtn">Убрать фото</button>
+    </div>
+    <div class="add-pill-form">
+      <input type="url" class="text-input" id="photoUrlInput" placeholder="Или ссылка на фото (https://...)" />
+      <button class="chip" id="applyUrlBtn">Ок</button>
+    </div>
+    <div class="set-label"><span>Вуаль слоновой кости поверх фото</span><span id="veilVal">45%</span></div>
+    <input type="range" id="veilRange" min="0" max="85" step="5" />
+    <div class="set-label"><span>Размытие фото</span><span id="blurVal">0 px</span></div>
+    <input type="range" id="blurRange" min="0" max="14" step="1" />
+    <div class="chip-row" id="posChips"></div>
+  </div>
+
+  <div class="set-section">
+    <div class="set-label"><span>Палитра (слоновая кость / крем)</span></div>
+    <div class="chip-row" id="themeChips"></div>
+    <div class="set-label"><span>Цвет акцента и свечения</span></div>
+    <div class="swatch-row" id="accentSwatches"></div>
+  </div>
+
+  <div class="set-section">
+    <div class="set-label"><span>Свет / свечение виджета</span><span id="glowVal">35%</span></div>
+    <input type="range" id="glowRange" min="0" max="85" step="5" />
+    <div class="set-label"><span>Яркость света</span><span id="brightVal">100%</span></div>
+    <input type="range" id="brightRange" min="85" max="115" step="1" />
+    <div class="set-label"><span>Закругление краёв</span><span id="radiusVal">22 px</span></div>
+    <input type="range" id="radiusRange" min="10" max="32" step="1" />
+  </div>
+
+  <div class="
